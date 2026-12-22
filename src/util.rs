@@ -1,4 +1,3 @@
-use mail_parser::Address;
 use std::io::{Result, Write};
 
 pub(crate) fn join_write_bytes<'a>(
@@ -21,17 +20,9 @@ pub(crate) fn join_write_bytes<'a>(
     Ok(())
 }
 
-pub(crate) fn has_address(haystack: Option<&Address>, needle: &String) -> bool {
-    match haystack {
-        None => false,
-        Some(hs) => hs.contains(needle),
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
-    use mail_parser::MessageParser;
 
     #[test]
     fn join_write_bytes_empty_input() {
@@ -57,26 +48,5 @@ mod tests {
         )
         .unwrap();
         assert_eq!(buf, b"a|b|c");
-    }
-
-    #[test]
-    fn has_address_returns_false_for_none() {
-        assert!(!has_address(None, &"test@example.com".to_string()));
-    }
-
-    #[test]
-    fn has_address_returns_true_for_matching_address() {
-        let mail = MessageParser::new()
-            .parse_headers(b"To: test@example.com\r\n\r\n")
-            .unwrap();
-        assert!(has_address(mail.to(), &"test@example.com".to_string()));
-    }
-
-    #[test]
-    fn has_address_returns_false_for_non_matching_address() {
-        let mail = MessageParser::new()
-            .parse_headers(b"To: other@example.com\r\n\r\n")
-            .unwrap();
-        assert!(!has_address(mail.to(), &"test@example.com".to_string()));
     }
 }
