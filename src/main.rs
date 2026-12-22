@@ -1,9 +1,10 @@
+mod gmime;
 mod util;
 
-use mail_parser::MessageParser;
+use gmime::Recipients;
 use std::collections::HashMap;
 use std::io::{BufRead, Write, stderr, stdin, stdout};
-use util::{has_address, join_write_bytes};
+use util::join_write_bytes;
 
 fn main() -> std::io::Result<()> {
     let mut std_in = stdin().lock();
@@ -113,34 +114,31 @@ fn main() -> std::io::Result<()> {
                                 "|{}",
                                 if match sessions.get(session) {
                                     None => true,
-                                    Some((rcpts, mail)) =>
-                                        match MessageParser::new().parse_headers(mail) {
-                                            None => {
-                                                writeln!(std_err, "Malformed eMail:")?;
-                                                std_err.write_all(mail)?;
-                                                writeln!(std_err, ".")?;
-                                                true
-                                            }
-                                            Some(mail) => {
-                                                let mut allow = true;
+                                    Some((rcpts, mail)) => match Recipients::parse(mail) {
+                                        None => {
+                                            writeln!(std_err, "Malformed eMail:")?;
+                                            std_err.write_all(mail)?;
+                                            writeln!(std_err, ".")?;
+                                            true
+                                        }
+                                        Some(mail) => {
+                                            let mut allow = true;
 
-                                                for rcpt in rcpts {
-                                                    if !has_address(mail.to(), rcpt)
-                                                        && !has_address(mail.cc(), rcpt)
-                                                    {
-                                                        writeln!(
-                                                            std_err,
-                                                            "Missing in To/Cc: {}",
-                                                            rcpt
-                                                        )?;
+                                            for rcpt in rcpts {
+                                                if !mail.contains(rcpt) {
+                                                    writeln!(
+                                                        std_err,
+                                                        "Missing in To/Cc: {}",
+                                                        rcpt
+                                                    )?;
 
-                                                        allow = false;
-                                                    }
+                                                    allow = false;
                                                 }
-
-                                                allow
                                             }
-                                        },
+
+                                            allow
+                                        }
+                                    },
                                 } {
                                     writeln!(std_err, "Allowing")?;
                                     "proceed"
