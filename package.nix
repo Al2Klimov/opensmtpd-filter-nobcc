@@ -4,7 +4,6 @@
   gmime3,
   glib,
   rustPlatform,
-  llvmPackages,
 }:
 
 let
@@ -22,11 +21,8 @@ rustPlatform.buildRustPackage {
 
   cargoLock.lockFile = ./Cargo.lock;
 
-  nativeBuildInputs = [ pkg-config ];
+  nativeBuildInputs = [ pkg-config rustPlatform.bindgenHook ];
   buildInputs = [ gmime3 glib ];
-
-  LIBCLANG_PATH = "${llvmPackages.libclang.lib}/lib";
-  BINDGEN_EXTRA_CLANG_ARGS = "-I${lib.getDev glib}/include/glib-2.0 -I${glib.out}/lib/glib-2.0/include";
 
   meta = {
     license = lib.licenses.gpl3Only;
